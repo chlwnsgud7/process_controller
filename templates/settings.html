@@ -1,0 +1,69 @@
+{% extends "layout.html" %}
+{% block content %}
+<h1>설정</h1>
+
+<div class="grid-container">
+    <!-- 하드웨어 설정 -->
+    <div class="card">
+        <h2>하드웨어 설정</h2>
+        <form action="{{ url_for('settings') }}" method="POST">
+            <input type="hidden" name="form_type" value="hardware">
+            <fieldset>
+                <legend>위치 설정 (mm)</legend>
+                <label>초기 위치: <input type="number" name="initial_pos_mm" value="{{ hardware.initial_pos_mm }}" step="0.1" class="control-input"></label>
+                <label>상승 위치: <input type="number" name="up_pos_mm" value="{{ hardware.up_pos_mm }}" step="0.1" class="control-input"></label>
+                <label>하강 위치: <input type="number" name="down_pos_mm" value="{{ hardware.down_pos_mm }}" step="0.1" class="control-input"></label>
+            </fieldset>
+            <fieldset>
+                <legend>속도 설정 (mm/s)</legend>
+                <label>상승 속도: <input type="number" name="up_speed_mms" value="{{ hardware.up_speed_mms }}" step="0.1" class="control-input"></label>
+                <label>하강 속도: <input type="number" name="down_speed_mms" value="{{ hardware.down_speed_mms }}" step="0.1" class="control-input"></label>
+            </fieldset>
+            <button type="submit" class="btn">하드웨어 설정 저장</button>
+        </form>
+    </div>
+
+    <!-- 현재 위치 보정 -->
+    <div class="card">
+        <h2>현재 위치 보정</h2>
+        <p>기구물 위치를 수동으로 맞춘 후, 현재 모터 위치를 강제로 설정합니다.</p>
+        <p><strong>현재 계산된 위치: {{ current_pos }} mm</strong></p>
+        <form action="{{ url_for('settings') }}" method="POST">
+             <input type="hidden" name="form_type" value="set_position">
+             <label>새 위치 값(mm): <input type="number" name="current_position_mm" value="{{ current_pos }}" step="0.1" class="control-input"></label>
+             <button type="submit" class="btn">현재 위치로 설정</button>
+        </form>
+    </div>
+
+    <!-- 프리셋 관리 -->
+    <div class="card">
+        <h2>공정 프리셋 관리</h2>
+        <form action="{{ url_for('settings') }}" method="POST">
+            <input type="hidden" name="form_type" value="save_preset">
+            <fieldset>
+                <legend>새 프리셋 저장</legend>
+                <label>프리셋 이름: <input type="text" name="preset_name" required class="control-input"></label>
+                <label>하강 유지(초): <input type="number" name="down_hold_sec" value="5" min="0" class="control-input"></label>
+                <label>상승 유지(초): <input type="number" name="up_hold_sec" value="5" min="0" class="control-input"></label>
+                <label>반복 횟수: <input type="number" name="repetitions" value="10" min="1" class="control-input"></label>
+            </fieldset>
+            <button type="submit" class="btn">새 프리셋 저장</button>
+        </form>
+        <hr>
+        <form action="{{ url_for('settings') }}" method="POST">
+             <input type="hidden" name="form_type" value="delete_preset">
+            <fieldset>
+                <legend>기존 프리셋 삭제</legend>
+                <label>삭제할 프리셋:
+                    <select name="preset_to_delete" class="control-input">
+                        {% for name in presets.keys() %}
+                        <option value="{{ name }}">{{ name }}</option>
+                        {% endfor %}
+                    </select>
+                </label>
+            </fieldset>
+            <button type="submit" class="btn btn-stop">선택한 프리셋 삭제</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

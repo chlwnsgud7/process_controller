@@ -1,0 +1,100 @@
+{% extends "layout.html" %}
+{% block content %}
+<div class="grid-container">
+    <!-- 왼쪽: 공정 제어판 -->
+    <div class="card">
+        <h2>공정 제어</h2>
+        <form action="{{ url_for('process_action') }}" method="POST" id="process-form">
+            <fieldset>
+                <legend>프리셋 불러오기</legend>
+                <select id="preset-selector" class="control-input">
+                    <option value="">-- 프리셋 선택 --</option>
+                    {% for name, values in presets.items() %}
+                    <option value="{{ values.down_hold_sec }},{{ values.up_hold_sec }},{{ values.repetitions }}">{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </fieldset>
+
+            <fieldset>
+                <legend>공정 설정</legend>
+                <label>하강 후 유지 시간 (초): <input type="number" name="down_hold_sec" id="down_hold_sec" value="5" min="0" class="control-input"></label>
+                <label>상승 후 유지 시간 (초): <input type="number" name="up_hold_sec" id="up_hold_sec" value="5" min="0" class="control-input"></label>
+                <label>반복 횟수: <input type="number" name="repetitions" id="repetitions" value="10" min="1" class="control-input"></label>
+            </fieldset>
+
+            <div class="button-group">
+                <button type="submit" name="action" value="start" class="btn btn-start" id="start-btn">공정 시작</button>
+                <button type="submit" name="action" value="stop" class="btn btn-stop" id="stop-btn">공정 중지</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- 오른쪽: 실시간 상태 모니터링 -->
+    <div class="card">
+        <h2>실시간 상태</h2>
+        <div id="status-display">
+            <p><strong>공정 상태:</strong> <span id="process-status" class="status-badge status-idle">대기 중</span></p>
+            <p><strong>모터 위치:</strong> <span id="motor-position">N/A</span> mm</p>
+            <p><strong>이번 세션 작동 시간:</strong> <span id="current-uptime">N/A</span></p>
+            <hr>
+            <h3>통계</h3>
+            <p><strong>총 성공 횟수:</strong> <span id="completions-success">{{ stats.completions_success }}</span> 회</p>
+            <p><strong>총 강제 중지 횟수:</strong> <span id="completions-forced">{{ stats.completions_forced }}</span> 회</p>
+            <p><strong>기기 총 작동 시간:</strong> <span id="total-uptime">N/A</span></p>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const presetSelector = document.getElementById('preset-selector');
+    const startBtn = document.getElementById('start-btn');
+    const stopBtn = document.getElementById('stop-btn');
+
+    // 프리셋 선택 시 값 채우기
+    presetSelector.addEventListener('change', function() {
+        if (!this.value) return;
+        const values = this.value.split(',');
+        document.getElementById('down_hold_sec').value = values[0];
+        document.getElementById('up_hold_sec').value = values[1];
+        document.getElementById('repetitions').value = values[2];
+    });
+
+    // 상태 업데이트 함수
+    function updateStatus() {
+        fetch('/status')
+            .then(response => response.json())
+            .then(data => {
+                // 모터 상태 업데이트
+                document.getElementById('motor-position').textContent = data.motor.current_position_mm;
+
+                // 공정 상태 및 버튼 활성화
+                const processStatusEl = document.getElementById('process-status');
+                if (data.motor.is_process_running) {
+                    processStatusEl.textContent = '가동 중';
+                    processStatusEl.className = 'status-badge status-running';
+                    startBtn.disabled = true;
+                    stopBtn.disabled = false;
+                } else {
+                    processStatusEl.textContent = '대기 중';
+                    processStatusEl.className = 'status-badge status-idle';
+                    startBtn.disabled = false;
+                    stopBtn.disabled = true;
+                }
+
+                // 통계 업데이트
+                document.getElementById('current-uptime').textContent = data.stats.current_uptime;
+                document.getElementById('total-uptime').textContent = data.stats.total_uptime;
+                document.getElementById('completions-success').textContent = data.stats.completions_success;
+                document.getElementById('completions-forced').textContent = data.stats.completions_forced;
+            })
+            .catch(error => console.error('Error fetching status:', error));
+    }
+
+    // 1초마다 상태 업데이트
+    setInterval(updateStatus, 1000);
+    // 페이지 로드 시 즉시 실행
+    updateStatus();
+});
+</script>
+{% endblock %}
